@@ -35,16 +35,13 @@ for bencana in data_bencana:
 
 df = pd.DataFrame(data_tabel)
 
-totBencana = len(df)
-totBerat = len(df[df["Tingkat Keparahan"] == "Berat"]) if not df.empty else 0
-totSedang = len(df[df["Tingkat Keparahan"] == "Sedang"]) if not df.empty else 0
-totRingan = len(df[df["Tingkat Keparahan"] == "Ringan"]) if not df.empty else 0
+jumlah = df["Tingkat Keparahan"].value_counts() if not df.empty else {}
 
 col1, col2, col3, col4 = st.columns(4)
-col1.metric("Total Bencana:", totBencana)
-col2.metric("Tingkat keparahan berat:", totBerat)
-col3.metric("Tingkat keparahan sedang:", totSedang)
-col4.metric("Tingkat keparahan ringan:", totRingan)
+col1.metric("Total Bencana:", len(df))
+col2.metric("Tingkat keparahan berat:", jumlah.get("Berat", 0))
+col3.metric("Tingkat keparahan sedang:", jumlah.get("Sedang", 0))
+col4.metric("Tingkat keparahan ringan:", jumlah.get("Ringan", 0))
 
 st.divider()
 
@@ -55,29 +52,32 @@ if not df.empty:
     with col1:
         filterKeparahan = st.selectbox(
             "Tingkat Keparahan", 
-            ["Semua"] + sorted(df["Tingkat Keparahan"].dropna().unique().tolist())
+            ["Semua"] + sorted(filter(None, collection_bencana.distinct("tingkatKeparahan")))
         )
         
     with col2:
         filterStatus = st.selectbox(
             "Status Bencana", 
-            ["Semua"] + sorted(df["Status"].dropna().unique().tolist())
+            ["Semua"] + sorted(filter(None, collection_bencana.distinct("status")))
         )
     
-    df_filter = df.copy()
-
+    kriteria = []
     if filterKeparahan != "Semua":
-        df_filter = df_filter[df_filter["Tingkat Keparahan"] == filterKeparahan]
-    
+        kriteria.append({"tingkatKeparahan": filterKeparahan})
     if filterStatus != "Semua":
-        df_filter = df_filter[df_filter["Status"] == filterStatus]
+        kriteria.append({"status": filterStatus})
+    if st.checkbox("Hanya dengan volunteer bertugas"):
+        kriteria.append({"volunteerTugasBencanas": {"$elemMatch": {"statusTugas": "Bertugas"}}})
+
+    id_cocok = collection_bencana.distinct("idBencana", {"$and": kriteria} if kriteria else {})
+    df_filter = df[df["ID Bencana"].isin(id_cocok)].copy()
 
     df_filter["Tanggal Terjadi"] = pd.to_datetime(
         df_filter["Tanggal Terjadi"], errors="coerce"
     ).dt.strftime("%d-%m-%Y")
 
     st.subheader("Daftar Bencana")
-    st.dataframe(df_filter, use_container_width=True, hide_index=True)
+    st.dataframe(df_filter, hide_index=True)
     st.caption(f"Menampilkan {len(df_filter)} data bencana")
 
 else:
@@ -111,7 +111,6 @@ if data_bencana:
         daftarTugas = pilihBencana.get("volunteerTugasBencanas", [])
         if daftarTugas:
             for tugas in daftarTugas:
-                volunteer = tugas.get("volunteer", {})
                 st.write(f"- **ID Volunteer:** {tugas.get('idVolunteer', '-')} (Status: {tugas.get('statusTugas', '-')})")
         else:
             st.info("Belum ada volunteer yang ditugaskan")

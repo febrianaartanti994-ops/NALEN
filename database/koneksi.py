@@ -1,26 +1,22 @@
 import os
-from pymongo import MongoClient
+
 from dotenv import load_dotenv
+from pymongo import MongoClient
 
 load_dotenv()
 
-MONGO_URI=os.getenv("MONGO_URI")
-DB_NAME=os.getenv("DB_NAME")
+client = MongoClient(os.getenv("MONGO_URI"), serverSelectionTimeoutMS=5000)
+db = client[os.getenv("DB_NAME")]
 
-client=MongoClient(
-    MONGO_URI, serverSelectionTimeoutMS=5000
-)
+for nama, field in {
+    "pengguna": "idPengguna",
+    "bencana": "idBencana",
+    "laporan": "idLaporan",
+    "bantuan": "idBantuan",
+    "logAktivitasAdmin": "idLog",
+}.items():
+    db[nama].create_index([(field, 1)], unique=True, partialFilterExpression={field: {"$exists": True}})
 
-try:
-    client.admin.command("ping")
-    print("Koneksi berhasil")
-except Exception as e:
-    print("Koneksi mongodb gagal", e)
-    
-db=client[DB_NAME]
-
-pengguna=db["pengguna"]
-bencana=db["bencana"]
-bantuan=db["bantuan"]
-laporan=db["laporan"]
-logAktivitasAdmin=db["logAktivitasAdmin"]
+db["bencana"].create_index([("tingkatKeparahan", 1), ("status", 1)])
+db["laporan"].create_index([("statusVerifikasi", 1), ("waktu", -1)])
+db["bantuan"].create_index([("tanggalDonasi", -1)])
