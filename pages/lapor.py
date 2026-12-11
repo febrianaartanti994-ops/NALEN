@@ -13,7 +13,7 @@ bencana = {b["idBencana"]: b["namaBencana"] for b in db["bencana"].find()}
 
 with st.form("form_lapor", clear_on_submit=True):
     id_pengguna = st.selectbox("Pelapor", pengguna, format_func=pengguna.get)
-    id_bencana = st.selectbox("Bencana", bencana, format_func=bencana.get)
+    id_bencana = st.text_input("Bencana").strip()
     deskripsi = st.text_area("Deskripsi").strip()
     kiri, kanan = st.columns(2)
     latitude = kiri.number_input("Latitude", -90.0, 90.0, value=None, format="%.4f")
